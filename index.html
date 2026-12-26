@@ -339,6 +339,65 @@
 
     .foot { margin: 18px 0 0; font-size: 0.95rem; line-height: 1.5; color: #c9cede; }
 
+    .thesis {
+      margin: 16px 0 6px;
+      max-width: 40em;
+      font-size: 1.12rem;
+      line-height: 1.5;
+      text-align: center;
+      text-wrap: balance;
+      color: #fff;
+    }
+
+    .idea { align-items: stretch; text-align: left; }
+    .idea h2, .idea h3 { text-align: left; }
+    .idea h3 { margin: 22px 0 8px; font-size: 1.25rem; }
+    .idea .lead { text-align: left; }
+    .idea p { margin: 10px 0 0; line-height: 1.55; color: #e8ebf4; }
+    .idea p.ask { margin-top: 22px; color: #fff; font-weight: 600; }
+
+    .split {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .split article, .twin {
+      padding: 14px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.22);
+    }
+
+    .tag {
+      margin: 0 0 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .idea .split h3 { margin: 0 0 8px; font-size: 1.15rem; }
+    .idea .split p { margin: 0; }
+
+    .twins {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .twin b { display: block; margin-bottom: 4px; }
+    .twin .age {
+      margin: 6px 0 0;
+      font-size: 1.7rem;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
     @keyframes skyShift {
       from { filter: hue-rotate(0deg); }
       to { filter: hue-rotate(18deg); }
@@ -387,6 +446,7 @@
       }
       .facts { grid-template-columns: 1fr; gap: 2px; }
       .facts dd { text-align: left; margin-bottom: 10px; }
+      .split, .twins { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -399,12 +459,50 @@
 
   <header class="wrap">
     <h2>De la Terre au centre de la Voie lactée</h2>
+    <p class="thesis">Il n’y a pas un seul temps. Chaque horloge a le sien, selon l’endroit où elle se trouve et selon sa vitesse. L’humain n’a inventé que les unités pour le mesurer.</p>
     <p class="lead">Chaque étape est un multiple de 124 années-lumière, la distance de K2&#8209;18b</p>
     <div class="route" id="route"></div>
     <div class="scale" aria-hidden="true"><span style="left:0.0%">0</span><span style="left:22.9%">50</span><span style="left:45.9%">100</span><span style="left:68.8%">150</span><span style="left:98.2%">218</span></div>
     <ul class="stops" id="stops"></ul>
     <p class="foot">Le multiple donne la distance depuis la Terre, pas la direction : les planètes Kepler ne sont pas sur la ligne droite vers le centre. Par convention, 1 jour = 1 année de l’astre divisée en 10.</p>
   </header>
+
+  <section class="wrap idea" id="einstein">
+    <h2>Le temps dépend de l’endroit</h2>
+    <p class="lead">Einstein l’a montré. Il dépend aussi de la vitesse. Deux choses restent à séparer.</p>
+    <div class="split">
+      <article>
+        <p class="tag">Ce qui ne change pas</p>
+        <h3>L’unité, la seconde</h3>
+        <p>Sur Terre, autour de S2 ou près d’un trou noir, une seconde reste une seconde pour celui qui la vit.</p>
+      </article>
+      <article>
+        <p class="tag">Ce qui change</p>
+        <h3>La durée qui s’écoule</h3>
+        <p>Entre deux rencontres, deux montres peuvent compter un nombre différent de secondes.</p>
+      </article>
+    </div>
+    <h3>Les deux jumeaux</h3>
+    <p>Ils ont 20 ans. L’un reste sur Terre. L’autre vit tout près d’un trou noir, là où son horloge avance deux fois plus lentement que celle restée au loin. Quand ils se retrouvent&nbsp;:</p>
+    <div class="twins">
+      <article class="twin">
+        <b>Celui de la Terre</b>
+        a vécu 40 ans.
+        <p class="age">60 ans</p>
+      </article>
+      <article class="twin">
+        <b>Celui du trou noir</b>
+        a vécu 20 ans.
+        <p class="age">40 ans</p>
+      </article>
+    </div>
+    <p>Aucune montre n’était cassée, et ni l’un ni l’autre n’a senti quoi que ce soit d’anormal. Chacun a vécu ses secondes une à une. Leurs corps ont pourtant vieilli de deux façons différentes.</p>
+    <p>La vitesse fait le même effet. Un aller-retour assez rapide, sans trou noir, laisse le voyageur plus jeune que celui qui n’est pas parti.</p>
+    <p class="ask">Alors, est-ce qu’il n’y a «&nbsp;pas de temps&nbsp;»&nbsp;?</p>
+    <p>Pas tout à fait. Si le temps n’était qu’une unité inventée, les jumeaux auraient le même âge&nbsp;: seul le chiffre de la montre changerait. Or l’un a vraiment vécu plus longtemps que l’autre. La mesure touche donc quelque chose de réel.</p>
+    <p>Ce qui n’existe pas, c’est un temps unique, le même pour tout l’Univers.</p>
+    <p class="foot">Les horloges plus bas changent seulement l’unité&nbsp;: jour terrestre, jour W100, jour galactique. L’histoire des jumeaux va plus loin. Même avec la même seconde, la durée vécue n’est pas la même pour tous.</p>
+  </section>
 
   <div id="panels" style="display: contents"></div>
 
