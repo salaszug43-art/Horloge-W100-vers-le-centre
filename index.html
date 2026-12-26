@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Horloge W100 : de la Terre au centre de la Voie lactée</title>
+  <style>
+    :root {
+      --cyan: #4de8ff;
+      --violet: #8b7dff;
+      --magenta: #ff4d9a;
+      --gold: #ffd36a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      padding: 24px 16px 40px;
+      color: #f5f5f5;
+      background: #0b1020;
+      color-scheme: dark;
+    }
+
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(900px 500px at 15% 10%, rgba(77, 232, 255, 0.18), transparent 55%),
+        radial-gradient(700px 480px at 90% 85%, rgba(255, 77, 154, 0.16), transparent 50%),
+        radial-gradient(600px 400px at 50% 100%, rgba(139, 125, 255, 0.2), transparent 55%);
+      animation: skyShift 18s ease-in-out infinite alternate;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(40px);
+      opacity: 0.45;
+      animation: float 12s ease-in-out infinite;
+    }
+
+    .orb.a { width: 220px; height: 220px; background: #4de8ff; top: 8%; left: 12%; }
+    .orb.b { width: 280px; height: 280px; background: #ff4d9a; bottom: 6%; right: 10%; animation-delay: -4s; }
+    .orb.c { width: 160px; height: 160px; background: #8b7dff; top: 40%; right: 22%; animation-delay: -8s; }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: min(760px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 20px 24px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 28px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .wrap h2 {
+      margin: 0;
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .wrap.mars h2, .wrap.k2 h2, .wrap.kepler h2, .wrap.spica h2 { color: var(--cyan); }
+
+    .lead {
+      margin: 6px 0 22px;
+      font-size: 1rem;
+      line-height: 1.45;
+      text-align: center;
+      text-wrap: balance;
+      color: #c9cede;
+    }
+
+    .version {
+      margin-bottom: 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .note {
+      max-width: 270px;
+      min-height: 2.8em;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      text-align: center;
+      text-wrap: balance;
+      color: #c9cede;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .facts {
+      width: 85%;
+      margin: 20px 0 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px 20px;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+
+    .facts dt { color: #c9cede; }
+    .facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .clocks {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: center;
+      gap: 28px 48px;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .clock-col {
+      width: 270px;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .analog {
+      width: 240px;
+      height: 240px;
+      border: 4px solid #fff;
+      border-radius: 50%;
+      position: relative;
+      margin-bottom: 16px;
+      background: #0b1020;
+      box-shadow:
+        inset 0 0 24px rgba(0, 0, 0, 0.28),
+        0 0 15px #ffffff33,
+        0 0 28px rgba(77, 232, 255, 0.25);
+      animation: pulseGlow 4s ease-in-out infinite;
+      user-select: none;
+    }
+
+    .analog.decimal {
+      border-color: var(--cyan);
+      animation-name: pulseGlowDecimal;
+    }
+
+    .analog svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .tick {
+      stroke: rgba(255, 255, 255, 0.5);
+      stroke-width: 1;
+      stroke-linecap: round;
+    }
+
+    .tick.major {
+      stroke: #fff;
+      stroke-width: 2.6;
+    }
+
+    .analog.decimal .tick { stroke: rgba(77, 232, 255, 0.42); }
+    .analog.decimal .tick.major { stroke: var(--cyan); }
+
+    .analog text {
+      fill: #fff;
+      font-family: system-ui, "Segoe UI", sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .analog.decimal text { font-size: 12.5px; }
+
+    .hand line,
+    .hand circle {
+      stroke-linecap: round;
+    }
+
+    .hand.hour line { stroke: #fff; stroke-width: 6.5; }
+    .hand.minute line { stroke: #dedede; stroke-width: 3.6; }
+    .hand.second line { stroke: #ff4444; stroke-width: 1.5; }
+    .hand.second circle { fill: #ff4444; }
+    .hand .outline { stroke: none; }
+
+    .analog.decimal .hand.hour line { stroke: #fff; stroke-width: 8.5; }
+    .analog.decimal .hand.minute line { stroke: var(--cyan); stroke-width: 6.2; }
+    .analog.decimal .hand.minute circle {
+      fill: var(--cyan);
+      stroke: #0b1020;
+      stroke-width: 0.8;
+    }
+    .analog.decimal .hand.second line { stroke: var(--magenta); stroke-width: 1.7; }
+    .analog.decimal .hand.second .outline { stroke: #0b1020; stroke-width: 3.5; }
+    .analog.decimal .hand.second circle {
+      fill: var(--magenta);
+      stroke: #0b1020;
+      stroke-width: 0.7;
+    }
+    .analog.decimal .hand.minute .core {
+      filter: drop-shadow(0 0 1.2px rgba(77, 232, 255, 0.95));
+    }
+    .analog.decimal .hand.second .core {
+      filter: drop-shadow(0 0 1.4px rgba(255, 77, 154, 0.95));
+    }
+
+    .hub { fill: #fff; }
+    .analog.decimal .hub { stroke: var(--cyan); stroke-width: 1.5; }
+
+    .clock {
+      font-size: 2.4rem;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+      text-shadow: 0 0 14px rgba(77, 232, 255, 0.45);
+      white-space: nowrap;
+    }
+
+    .clock.w100 {
+      color: var(--gold);
+      text-shadow: 0 0 14px rgba(255, 211, 106, 0.45);
+    }
+
+    .timeline {
+      width: 85%;
+      height: 10px;
+      background: #ffffff22;
+      border-radius: 5px;
+      position: relative;
+      margin: 10px 0;
+      box-shadow: 0 0 10px #ffffff22 inset;
+    }
+
+    .fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--magenta));
+    }
+
+    .cursor {
+      position: absolute;
+      top: -6px;
+      left: 0;
+      width: 4px;
+      height: 22px;
+      background: white;
+      border-radius: 2px;
+      box-shadow: 0 0 6px #fff;
+      transform: translateX(-50%);
+    }
+
+    .labels {
+      width: 85%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 1rem;
+      opacity: 0.7;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wrap h2 { text-align: center; text-wrap: balance; }
+    .wrap h2 .mult { color: var(--gold); margin-right: 0.45em; }
+
+    .clock.long { font-size: 1.75rem; line-height: 2.9rem; }
+
+    .wrap { scroll-margin-top: 16px; }
+
+    .route {
+      position: relative;
+      width: 88%;
+      height: 10px;
+      margin: 14px 0 8px;
+      border-radius: 5px;
+      background: linear-gradient(90deg, #4de8ff, #8b7dff, #ff4d9a, #ffd36a);
+    }
+
+    .route a {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      background: #0b1020;
+      transform: translate(-50%, -50%);
+    }
+
+    .scale { position: relative; width: 88%; height: 1.6em; font-size: 0.95rem; color: #c9cede; }
+    .scale span { position: absolute; transform: translateX(-50%); }
+
+    .stops {
+      width: 100%;
+      margin: 18px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+      gap: 8px;
+    }
+
+    .stops a {
+      display: block;
+      padding: 9px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      color: #f5f5f5;
+      text-decoration: none;
+    }
+
+    .stops a:hover, .stops a:focus-visible { border-color: #4de8ff; }
+    .stops b { display: inline-block; min-width: 3.1em; color: var(--gold); }
+
+    .speed {
+      margin-top: 18px;
+      padding: 11px 18px;
+      font: inherit;
+      color: #0b1020;
+      background: var(--gold);
+      border: 0;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .speed:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+    .foot { margin: 18px 0 0; font-size: 0.95rem; line-height: 1.5; color: #c9cede; }
+
+    @keyframes skyShift {
+      from { filter: hue-rotate(0deg); }
+      to { filter: hue-rotate(18deg); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(20px, -14px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow:
+          inset 0 0 24px rgba(0, 0, 0, 0.28),
+          0 0 15px #ffffff33,
+          0 0 28px rgba(77, 232, 255, 0.25);
+      }
+      50% {
+        box-shadow:
+          inset 0 0 24px rgba(0, 0, 0, 0.28),
+          0 0 22px #ff4d9a55,
+          0 0 36px rgba(77, 232, 255, 0.4);
+      }
+    }
+
+    @keyframes pulseGlowDecimal {
+      0%, 100% {
+        box-shadow:
+          inset 0 0 24px rgba(0, 0, 0, 0.28),
+          0 0 15px #4de8ff55,
+          0 0 28px rgba(255, 77, 154, 0.25);
+      }
+      50% {
+        box-shadow:
+          inset 0 0 24px rgba(0, 0, 0, 0.28),
+          0 0 22px #4de8ff88,
+          0 0 36px rgba(255, 77, 154, 0.45);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .clocks {
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+      }
+      .facts { grid-template-columns: 1fr; gap: 2px; }
+      .facts dd { text-align: left; margin-bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="orb a"></div>
+    <div class="orb b"></div>
+    <div class="orb c"></div>
+  </div>
+
+  <header class="wrap">
+    <h2>De la Terre au centre de la Voie lactée</h2>
+    <p class="lead">Chaque étape est un multiple de 124 années-lumière, la distance de K2&#8209;18b</p>
+    <div class="route" id="route"></div>
+    <div class="scale" aria-hidden="true"><span style="left:0.0%">0</span><span style="left:22.9%">50</span><span style="left:45.9%">100</span><span style="left:68.8%">150</span><span style="left:98.2%">218</span></div>
+    <ul class="stops" id="stops"></ul>
+    <p class="foot">Le multiple donne la distance depuis la Terre, pas la direction : les planètes Kepler ne sont pas sur la ligne droite vers le centre. Par convention, 1 jour = 1 année de l’astre divisée en 10.</p>
+  </header>
+
+  <div id="panels" style="display: contents"></div>
+
+  <section class="wrap" id="galaxie" style="--cyan: #ffd36a">
+    <h2>Temps galactique</h2>
+    <p class="lead">Une année = un tour du Soleil autour du centre de la Voie lactée</p>
+    <div class="clocks">
+      <div class="clock-col">
+        <div class="version">Version terrestre</div>
+        <div class="analog" id="gA"></div>
+        <div class="clock" id="gT"></div>
+        <div class="note">Heure locale sur Terre</div>
+      </div>
+      <div class="clock-col">
+        <div class="version">Version galactique</div>
+        <div class="analog decimal" id="gB"></div>
+        <div class="clock w100" id="gW"></div>
+        <div class="note">1 jour galactique = 100 W<br /><span id="gDec"></span></div>
+      </div>
+    </div>
+    <div class="timeline"><div class="fill" id="gFill"></div><div class="cursor" id="gCursor"></div></div>
+    <div class="labels"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+    <button type="button" class="speed" id="gSpeed" aria-pressed="false">Voir tourner : 1 seconde = 1 million d’années</button>
+    <dl class="facts">
+      <dt>Durée de l’année</dt><dd>213 millions d’années terrestres</dd>
+      <dt>Durée du jour</dt><dd>21,3 millions d’années terrestres</dd>
+      <dt>1 seconde galactique</dt><dd>21,3 années terrestres</dd>
+      <dt>Jour de l’année</dt><dd id="gDay"></dd>
+      <dt>Année entamée</dt><dd id="gYear"></dd>
+      <dt>Écoulé depuis le début du jour</dt><dd id="gElapsed"></dd>
+      <dt>Marge d’erreur</dt><dd>Quelques % sur l’année</dd>
+    </dl>
+    <p class="foot">Le départ est la naissance du Soleil, il y a environ 4 568 millions d’années. On ne connaît pas l’heure galactique exacte : c’est une convention, comme le jour égal à l’année divisée en 10.</p>
+  </section>
+
+  <script>
+    (function () {
+      var SVG_NS = "http://www.w3.org/2000/svg";
+
+      function svg(name, attrs) {
+        var node = document.createElementNS(SVG_NS, name);
+        if (attrs) {
+          Object.keys(attrs).forEach(function (key) {
+            node.setAttribute(key, attrs[key]);
+          });
+        }
+        return node;
+      }
+
+      function polar(radius, turn) {
+        var angle = turn * Math.PI * 2;
+        return {
+          x: 100 + Math.sin(angle) * radius,
+          y: 100 - Math.cos(angle) * radius
+        };
+      }
+
+      function buildClock(root, numbers, tickCount, decimal) {
+        var face = svg("svg", { viewBox: "0 0 200 200", "aria-hidden": "true" });
+        var every = tickCount / numbers;
+
+        for (var i = 0; i < tickCount; i++) {
+          var major = i % every === 0;
+          var outer = polar(94, i / tickCount);
+          var inner = polar(major ? 78 : 88, i / tickCount);
+          face.appendChild(svg("line", {
+            class: major ? "tick major" : "tick",
+            x1: outer.x,
+            y1: outer.y,
+            x2: inner.x,
+            y2: inner.y
+          }));
+        }
+
+        for (var n = 1; n <= numbers; n++) {
+          var point = polar(64, n / numbers);
+          var label = svg("text", { x: point.x, y: point.y });
+          label.textContent = String(decimal ? n * 10 : n);
+          face.appendChild(label);
+        }
+
+        function hand(className, tail, tip, options) {
+          var group = svg("g", { class: "hand " + className });
+          if (options && options.outline) {
+            group.appendChild(svg("line", {
+              class: "outline",
+              x1: 100,
+              y1: tail,
+              x2: 100,
+              y2: tip
+            }));
+          }
+          var core = svg("g", { class: "core" });
+          core.appendChild(svg("line", { x1: 100, y1: tail, x2: 100, y2: tip }));
+          if (options && options.tip) {
+            core.appendChild(svg("circle", { cx: 100, cy: tip, r: options.tip }));
+          }
+          group.appendChild(core);
+          face.appendChild(group);
+          return group;
+        }
+
+        var hands = {
+          hour: hand("hour", decimal ? 112 : 110, decimal ? 56 : 52),
+          minute: hand("minute", decimal ? 120 : 118, decimal ? 26 : 24, decimal ? { tip: 3.2 } : null),
+          second: hand("second", decimal ? 130 : 126, decimal ? 7 : 8, decimal ? { outline: true, tip: 3.4 } : { tip: 2.2 })
+        };
+
+        face.appendChild(svg("circle", { class: "hub", cx: 100, cy: 100, r: 3.8 }));
+        root.appendChild(face);
+        return hands;
+      }
+
+
+      var DAY = 86400;
+      var DAYS_PER_YEAR = 10;   // convention : 1 année de l'astre = 10 jours
+      var W = 100;              // 1 jour = 100 W, 1 W = 100 minutes, 1 minute = 100 secondes
+      var MAX = 218;            // le centre de la Voie lactée
+
+      // ly : distance en années-lumière. period : durée d'une année, en jours terrestres.
+      // t0 : début mesuré d'une année (jour julien). Sources : NASA Exoplanet Archive, Benneke 2019,
+      // Weisberg & Taylor 2005, Goranskij 1998, GRAVITY 2018.
+      var STOPS = [
+              {
+                      "mult": 1,
+                      "name": "K2-18b",
+                      "kind": "Planète, 2,4 à 2,6 fois la Terre",
+                      "ly": 124,
+                      "real": 1.0002099798064517,
+                      "period": 32.940045,
+                      "t0": 2457725.551189,
+                      "start": "",
+                      "margin": "environ 10 min"
+              },
+              {
+                      "mult": 10,
+                      "name": "Kepler-951 b",
+                      "kind": "Planète, 5,6 fois la Terre",
+                      "ly": 1248,
+                      "real": 10.06109721,
+                      "period": 71.52530845,
+                      "t0": 2455024.692545,
+                      "start": "",
+                      "margin": "environ 20 min"
+              },
+              {
+                      "mult": 20,
+                      "name": "Kepler-439 b",
+                      "kind": "Planète, 2,2 fois la Terre, environ 18 °C calculés",
+                      "ly": 2469,
+                      "real": 19.91256028129032,
+                      "period": 178.1396,
+                      "t0": 2455399.3987,
+                      "start": "",
+                      "margin": "environ 1 h 30"
+              },
+              {
+                      "mult": 30,
+                      "name": "Kepler-635 b",
+                      "kind": "Planète, 2,6 fois la Terre",
+                      "ly": 3722,
+                      "real": 30.013716812903223,
+                      "period": 23.44971004,
+                      "t0": 2455015.92292,
+                      "start": "",
+                      "margin": "environ 40 min"
+              },
+              {
+                      "mult": 40,
+                      "name": "Kepler-1638 b",
+                      "kind": "Planète, 1,9 fois la Terre, environ 31 °C calculés",
+                      "ly": 4976,
+                      "real": 40.12560492903226,
+                      "period": 259.33683,
+                      "t0": 2454998.6905,
+                      "start": "",
+                      "margin": "environ 9 h"
+              },
+              {
+                      "mult": 50,
+                      "name": "Kepler-1468 d",
+                      "kind": "Planète, 3,3 fois la Terre",
+                      "ly": 6194,
+                      "real": 49.95552592258064,
+                      "period": 19.59059906,
+                      "t0": 2454977.65869,
+                      "start": "",
+                      "margin": "non publiée"
+              },
+              {
+                      "mult": 60,
+                      "name": "Kepler-943 b",
+                      "kind": "Planète, 5,9 fois la Terre",
+                      "ly": 7503,
+                      "real": 60.51061795806452,
+                      "period": 49.7701438,
+                      "t0": 2454992.98572,
+                      "start": "",
+                      "margin": "environ 30 min"
+              },
+              {
+                      "mult": 70,
+                      "name": "Kepler-1949 b",
+                      "kind": "Planète, 2,2 fois la Terre",
+                      "ly": 8537,
+                      "real": 68.84390375806451,
+                      "period": 2.208280087,
+                      "t0": 2454964.63091,
+                      "start": "",
+                      "margin": "non publiée"
+              },
+              {
+                      "mult": 80,
+                      "name": "Kepler-1283 b",
+                      "kind": "Planète, 1,9 fois la Terre",
+                      "ly": 9530,
+                      "real": 76.85682019677418,
+                      "period": 12.9460978,
+                      "t0": 2454972.4214,
+                      "start": "",
+                      "margin": "environ 3 h"
+              },
+              {
+                      "mult": 90,
+                      "name": "Kepler-917 b",
+                      "kind": "Planète, 1,9 fois la Terre",
+                      "ly": 11287,
+                      "real": 91.02145964193548,
+                      "period": 2.970414375,
+                      "t0": 2454966.3922,
+                      "start": "",
+                      "margin": "environ 40 min"
+              },
+              {
+                      "mult": 100,
+                      "name": "PSR B1913+16",
+                      "kind": "Pulsar : étoile morte qui tourne autour d’une autre. Distance encore incertaine",
+                      "ly": 13372,
+                      "real": 107.84190322580645,
+                      "period": 0.32299744893,
+                      "t0": 2452145.40097844,
+                      "start": "",
+                      "margin": "environ 10 min"
+              },
+              {
+                      "mult": 150,
+                      "name": "SS 433",
+                      "kind": "Étoile en orbite avec un objet très compact, sans doute un trou noir",
+                      "ly": 17939,
+                      "real": 144.66596774193548,
+                      "period": 13.08211,
+                      "t0": 2450023.62,
+                      "start": "",
+                      "margin": "environ 1 jour terrestre"
+              },
+              {
+                      "mult": 200,
+                      "name": "MOA-2011-BLG-293L b",
+                      "kind": "Planète géante",
+                      "ly": 25179,
+                      "real": 203.0584129032258,
+                      "period": 3000,
+                      "t0": 2451544.5,
+                      "start": " (départ choisi)",
+                      "margin": "position réelle inconnue, année estimée"
+              },
+              {
+                      "mult": 218,
+                      "name": "S2, au centre",
+                      "kind": "Étoile qui tourne autour du trou noir Sagittarius A*",
+                      "ly": 26989,
+                      "real": 217.6565241935484,
+                      "period": 5862.91995,
+                      "t0": 2458258.198,
+                      "start": "",
+                      "margin": "environ 2 h"
+              }
+      ];
+
+      function wrap(value, base) { return ((value % base) + base) % base; }
+      function pad(value) { return String(value).padStart(2, "0"); }
+      function fr(value, digits) {
+        return value.toLocaleString("fr-FR", { maximumFractionDigits: digits || 0 }).replace(/\u202f/g, "\u00a0");
+      }
+      function setHand(hand, degrees) {
+        hand.setAttribute("transform", "rotate(" + degrees.toFixed(3) + " 100 100)");
+      }
+      function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
+
+      function hms(seconds) {
+        var t = Math.floor(seconds);
+        var days = "";
+        if (t >= 360000) { days = Math.floor(t / DAY) + " j "; t %= DAY; }
+        return days + pad(Math.floor(t / 3600)) + ":" + pad(Math.floor(t / 60) % 60) + ":" + pad(t % 60);
+      }
+
+      function duration(seconds) {
+        var t = Math.round(seconds);
+        if (t < 3600) return Math.floor(t / 60) + " min " + pad(t % 60) + " s";
+        if (t < 360000) return Math.floor(t / 3600) + " h " + pad(Math.floor(t / 60) % 60) + " min";
+        if (t < 1000 * DAY) return fr(t / DAY, 1) + " jours terrestres";
+        return fr(t / DAY / 365.25, 1) + " ans terrestres";
+      }
+
+      function color(mult) {
+        // du cyan (Terre) à l'or (centre), en passant par le violet et le rose
+        return "hsl(" + Math.round(188 + (mult / MAX) * 215) + " 100% 74%)";
+      }
+
+      function buildPanel(stop) {
+        var earth = stop.mult === 0;
+        var dayLength = earth ? DAY : stop.period / DAYS_PER_YEAR * DAY;
+        var section = document.createElement("section");
+        section.className = "wrap";
+        section.id = "x" + stop.mult;
+        section.style.setProperty("--cyan", color(stop.mult));
+        var facts = earth ? "" :
+          "<dt>Distance de la Terre</dt><dd>" + fr(stop.ly) + " années-lumière</dd>" +
+          "<dt>Multiple exact de 124</dt><dd>× " + fr(stop.real, 1) + "</dd>" +
+          "<dt>Durée du jour</dt><dd>" + duration(dayLength) + "</dd>" +
+          "<dt>Durée de l’année</dt><dd>" + duration(stop.period * DAY) + "</dd>" +
+          "<dt>Jour de l’année</dt><dd data-k='day'></dd>" +
+          "<dt>Année entamée</dt><dd data-k='year'></dd>" +
+          "<dt>Marge d’erreur</dt><dd>" + stop.margin + "</dd>";
+        section.innerHTML =
+          "<h2><span class='mult'>× " + stop.mult + "</span>" + stop.name + "</h2>" +
+          "<p class='lead'>" + stop.kind + "</p>" +
+          "<div class='clocks'>" +
+            "<div class='clock-col'><div class='version'>Version terrestre</div><div class='analog' data-k='a'></div>" +
+              "<div class='clock" + (dayLength >= 360000 ? " long" : "") + "' data-k='t'></div>" +
+              "<div class='note'>" + (earth ? "Heure locale" : "Temps écoulé depuis le début du jour, en temps terrestre") + "</div></div>" +
+            "<div class='clock-col'><div class='version'>Version × " + stop.mult + "</div><div class='analog decimal' data-k='b'></div>" +
+              "<div class='clock w100' data-k='w'></div><div class='note'>1 jour = 100 W</div></div>" +
+          "</div>" +
+          "<div class='timeline'><div class='fill'></div><div class='cursor'></div></div>" +
+          "<div class='labels'><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>" +
+          (facts ? "<dl class='facts'>" + facts + "</dl>" : "");
+        document.getElementById("panels").appendChild(section);
+
+        function q(key) { return section.querySelector("[data-k='" + key + "']"); }
+        var hands = buildClock(q("a"), 12, 60, false);
+        var wHands = buildClock(q("b"), 10, 100, true);
+        var t = q("t"), w = q("w"), day = q("day"), year = q("year");
+        var fill = section.querySelector(".fill"), cursor = section.querySelector(".cursor");
+        // Jour très court : l'aiguille des secondes tournerait plus d'une fois par seconde, on la cache.
+        var fast = dayLength / 10000 < 1;
+        if (fast) wHands.second.style.display = "none";
+        var since = earth ? "" : new Date((stop.t0 - 2440587.5) * 86400000)
+          .toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+
+        return {
+          node: section,
+          visible: true,
+          draw: function (now) {
+            var part, elapsed;
+            if (earth) {
+              elapsed = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + now.getMilliseconds() / 1000;
+              part = elapsed / DAY;
+            } else {
+              var years = (now.getTime() / 86400000 + 2440587.5 - stop.t0) / stop.period;
+              var days = wrap(years, 1) * DAYS_PER_YEAR;
+              part = days % 1;
+              elapsed = part * dayLength;
+              setText(day, "Jour " + (Math.floor(days) + 1) + " sur " + DAYS_PER_YEAR);
+              setText(year, "n° " + fr(Math.floor(years) + 1) + " depuis " + since + stop.start);
+            }
+            setHand(hands.hour, wrap(elapsed / 3600, 12) * 30);
+            setHand(hands.minute, wrap(elapsed / 60, 60) * 6);
+            setHand(hands.second, wrap(elapsed, 60) * 6);
+            setText(t, hms(elapsed));
+
+            var total = part * W * 10000;
+            setHand(wHands.hour, part * 360);
+            setHand(wHands.minute, wrap(total / 100, 100) * 3.6);
+            if (!fast) setHand(wHands.second, wrap(total, 100) * 3.6);
+            setText(w, pad(Math.floor(total / 10000)) + ":" + pad(Math.floor(total / 100) % 100) +
+              (fast ? "" : ":" + pad(Math.floor(total) % 100)));
+            fill.style.width = part * 100 + "%";
+            cursor.style.left = part * 100 + "%";
+          }
+        };
+      }
+
+      var all = [{ mult: 0, name: "Terre", kind: "Point de départ. Un tour complet = 1 jour terrestre" }].concat(STOPS);
+      var panels = all.map(buildPanel);
+
+      all.forEach(function (stop) {
+        var dot = document.createElement("a");
+        dot.href = "#x" + stop.mult;
+        dot.style.left = stop.mult / MAX * 100 + "%";
+        dot.setAttribute("aria-label", stop.name);
+        dot.title = "× " + stop.mult + " " + stop.name;
+        document.getElementById("route").appendChild(dot);
+        var item = document.createElement("li");
+        item.innerHTML = "<a href='#x" + stop.mult + "'><b>× " + stop.mult + "</b> " + stop.name + "</a>";
+        document.getElementById("stops").appendChild(item);
+      });
+
+      // Temps galactique : 1 année = 213 millions d'années terrestres, 1 jour = 1 année / 10.
+      // Convention : le 1er janvier 2000, le Soleil a exactement 4 568 millions d'années.
+      function buildGalaxy() {
+        function id(name) { return document.getElementById(name); }
+        var YEAR_MS = 365.25 * DAY * 1000;
+        var SECOND = 21.3;            // 1 seconde galactique, en années terrestres
+        var DAY_YEARS = 21.3e6;       // 1 jour galactique, en années terrestres
+        var SUN_AGE = 4568e6;
+        var EPOCH = Date.UTC(2000, 0, 1);
+        var hands = buildClock(id("gA"), 12, 60, false);
+        var wHands = buildClock(id("gB"), 10, 100, true);
+        var base = wrap(SUN_AGE, DAY_YEARS) / SECOND;
+        var fastSince = null;
+
+        id("gSpeed").addEventListener("click", function () {
+          fastSince = fastSince === null ? performance.now() : null;
+          this.setAttribute("aria-pressed", String(fastSince !== null));
+          this.textContent = fastSince === null
+            ? "Voir tourner : 1 seconde = 1 million d’années"
+            : "Revenir au temps réel";
+        });
+
+        return {
+          node: id("galaxie"),
+          visible: true,
+          draw: function (now) {
+            var local = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + now.getMilliseconds() / 1000;
+            setHand(hands.hour, wrap(local / 3600, 12) * 30);
+            setHand(hands.minute, wrap(local / 60, 60) * 6);
+            setHand(hands.second, wrap(local, 60) * 6);
+            setText(id("gT"), hms(local));
+
+            var jump = fastSince === null ? 0 : (performance.now() - fastSince) / 1000 * 1e6;
+            var years = (now.getTime() - EPOCH) / YEAR_MS + jump;
+            var units = base + years / SECOND;      // secondes galactiques, avec décimales
+            var total = wrap(units, 1000000);
+            var part = total / 1000000;
+            var day = Math.floor((SUN_AGE + years) / DAY_YEARS);
+            setHand(wHands.hour, part * 360);
+            setHand(wHands.minute, wrap(total / 100, 100) * 3.6);
+            setHand(wHands.second, wrap(total, 100) * 3.6);
+            wHands.second.style.display = jump ? "none" : "";
+            setText(id("gW"), pad(Math.floor(total / 10000)) + ":" + pad(Math.floor(total / 100) % 100) + ":" + pad(Math.floor(total) % 100));
+            setText(id("gDec"), jump
+              ? "Dans " + fr(jump / 1e6) + " millions d’années"
+              : "Seconde en cours : " + (total % 1 * 100).toFixed(7).replace(".", ",") + " %");
+            setText(id("gDay"), "Jour " + (wrap(day, 10) + 1) + " sur 10");
+            setText(id("gYear"), "n° " + (Math.floor(day / 10) + 1) + " depuis la naissance du Soleil");
+            setText(id("gElapsed"), fr(part * 21.3, 1) + " millions d’années");
+            id("gFill").style.width = part * 100 + "%";
+            id("gCursor").style.left = part * 100 + "%";
+          }
+        };
+      }
+      panels.push(buildGalaxy());
+      var galaxyItem = document.createElement("li");
+      galaxyItem.innerHTML = "<a href='#galaxie'><b>Tout</b> Temps galactique</a>";
+      document.getElementById("stops").appendChild(galaxyItem);
+
+      // Seules les horloges visibles à l'écran sont redessinées.
+      if ("IntersectionObserver" in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            panels.forEach(function (p) { if (p.node === entry.target) p.visible = entry.isIntersecting; });
+          });
+        }, { rootMargin: "200px" });
+        panels.forEach(function (p) { observer.observe(p.node); });
+      }
+
+      var first = true;
+      function frame() {
+        var now = new Date();
+        panels.forEach(function (p) { if (first || p.visible) p.draw(now); });
+        first = false;
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
